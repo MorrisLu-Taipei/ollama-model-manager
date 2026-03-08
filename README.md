@@ -1,5 +1,7 @@
 # Ollama Model Manager — README
 
+Demo Video https://youtu.be/TIk203moFOo
+
 > 🌐 [English](#english) | [中文](#chinese)
 
 ---
