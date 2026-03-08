@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ollama Model Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0d0f14;
+            --surface: #13161d;
+            --surface2: #1a1e28;
+            --border: #252a38;
+            --accent: #6c63ff;
+            --accent2: #00c9a7;
+            --danger: #ff4d6a;
+            --warn: #ffa94d;
+            --text: #e4e6f0;
+            --muted: #6b7280;
+            --radius: 12px;
+            --glow: 0 0 20px rgba(108, 99, 255, .25);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ─── Header ─────────────────────────────────── */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 18px 32px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+            box-shadow: var(--glow);
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -.02em;
+        }
+
+        header h1 span {
+            color: var(--accent);
+        }
+
+        .server-badge {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: .8rem;
+            color: var(--muted);
+            cursor: pointer;
+            transition: border-color .2s;
+        }
+
+        .server-badge:hover {
+            border-color: var(--accent);
+        }
+
+        .server-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+            transition: background .3s;
+        }
+
+        .server-badge .dot.online {
+            background: var(--accent2);
+            box-shadow: 0 0 6px var(--accent2);
+        }
+
+        /* ─── Tab Bar ─────────────────────────────────── */
+        nav {
+            display: flex;
+            gap: 4px;
+            padding: 16px 32px 0;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: .9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color .2s, border-color .2s;
+            border-radius: 6px 6px 0 0;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            background: rgba(108, 99, 255, .07);
+        }
+
+        .tab-icon {
+            margin-right: 6px;
+        }
+
+        /* ─── Main ────────────────────────────────────── */
+        main {
+            flex: 1;
+            padding: 32px;
+            max-width: 1100px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .tab-panel {
+            display: none;
+            animation: fadeIn .25s ease;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        /* ─── Cards ───────────────────────────────────── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: .8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .1em;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+
+        /* ─── Form Elements ──────────────────────────── */
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .field-group label {
+            font-size: .85rem;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        input[type=text],
+        input[type=number],
+        select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: .9rem;
+            padding: 10px 14px;
+            width: 100%;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, .15);
+        }
+
+        /* ─── Buttons ─────────────────────────────────── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: .875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity .2s, transform .1s, box-shadow .2s;
+        }
+
+        .btn:active {
+            transform: scale(.97);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(108, 99, 255, .3);
+        }
+
+        .btn-primary:hover {
+            opacity: .9;
+            box-shadow: 0 6px 20px rgba(108, 99, 255, .4);
+        }
+
+        .btn-success {
+            background: var(--accent2);
+            color: #0d0f14;
+            box-shadow: 0 4px 15px rgba(0, 201, 167, .3);
+        }
+
+        .btn-success:hover {
+            opacity: .9;
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid rgba(255, 77, 106, .35);
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 77, 106, .1);
+            border-color: var(--danger);
+        }
+
+        .btn-ghost {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* ─── Disk badge ────────────────────────────── */
+        .disk-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .disk-status {
+            font-size: .78rem;
+            color: var(--muted);
+            font-family: 'JetBrains Mono', monospace;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .disk-status.linked {
+            color: var(--accent2);
+        }
+
+        /* ─── Server List ─────────────────────────────── */
+        .server-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .server-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            transition: border-color .2s;
+        }
+
+        .server-item.selected {
+            border-color: var(--accent);
+            background: rgba(108, 99, 255, .07);
+        }
+
+        .server-item .sname {
+            font-weight: 600;
+            font-size: .95rem;
+            flex: 1;
+        }
+
+        .server-item .surl {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .8rem;
+            color: var(--muted);
+        }
+
+        .server-item .sdot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--muted);
+            flex-shrink: 0;
+            transition: background .3s;
+        }
+
+        .server-item .sdot.online {
+            background: var(--accent2);
+            box-shadow: 0 0 6px var(--accent2);
+        }
+
+        .server-item .sdot.offline {
+            background: var(--danger);
+        }
+
+        /* ─── Model Grid ─────────────────────────────── */
+        .model-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 14px;
+        }
+
+        .model-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: border-color .2s, transform .2s, box-shadow .2s;
+        }
+
+        .model-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: var(--glow);
+        }
+
+        .model-card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .model-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(108, 99, 255, .25), rgba(0, 201, 167, .25));
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .model-name {
+            font-weight: 700;
+            font-size: .95rem;
+            word-break: break-all;
+        }
+
+        .model-tag {
+            display: inline-block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .7rem;
+            color: var(--accent);
+            background: rgba(108, 99, 255, .12);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+
+        .model-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .meta-pill {
+            font-size: .75rem;
+            color: var(--muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .model-actions {
+            margin-top: auto;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        /* ─── Empty State ─────────────────────────────── */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 60px 20px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .empty-state .emoji {
+            font-size: 48px;
+        }
+
+        .empty-state p {
+            font-size: .9rem;
+            max-width: 300px;
+            line-height: 1.6;
+        }
+
+        /* ─── Pull Section ───────────────────────────── */
+        .search-results {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .lib-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 18px;
+            transition: border-color .2s;
+        }
+
+        .lib-item:hover {
+            border-color: var(--accent);
+        }
+
+        .lib-item .li-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(108, 99, 255, .2), rgba(0, 201, 167, .2));
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .li-info {
+            flex: 1;
+        }
+
+        .li-name {
+            font-weight: 700;
+        }
+
+        .li-desc {
+            font-size: .82rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .li-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .li-tag {
+            font-size: .7rem;
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--accent2);
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background .15s;
+        }
+
+        .li-tag:hover {
+            background: rgba(0, 201, 167, .12);
+        }
+
+        /* ─── Pull Jobs ──────────────────────────────── */
+        .pull-jobs {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .pull-job {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 18px;
+            transition: border-color .3s;
+        }
+
+        .pull-job.done {
+            border-color: var(--accent2);
+        }
+
+        .pull-job.error {
+            border-color: var(--danger);
+        }
+
+        .pj-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .pj-name {
+            font-weight: 600;
+            flex: 1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .9rem;
+        }
+
+        .pj-status {
+            font-size: .78rem;
+            color: var(--muted);
+        }
+
+        .pj-status.done {
+            color: var(--accent2);
+        }
+
+        .pj-status.error {
+            color: var(--danger);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            border-radius: 3px;
+            transition: width .4s ease;
+            min-width: 0;
+        }
+
+        .pj-pct {
+            font-size: .78rem;
+            color: var(--muted);
+            text-align: right;
+            margin-top: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ─── Toast ──────────────────────────────────── */
+        #toast-container {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 9999;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 18px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, .5);
+            font-size: .875rem;
+            font-weight: 500;
+            animation: slideIn .3s ease;
+            min-width: 220px;
+            max-width: 360px;
+        }
+
+        .toast.success {
+            border-color: var(--accent2);
+        }
+
+        .toast.error {
+            border-color: var(--danger);
+        }
+
+        .toast.warn {
+            border-color: var(--warn);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        /* ─── Confirm Dialog ─────────────────────────── */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .65);
+            display: grid;
+            place-items: center;
+            z-index: 500;
+            backdrop-filter: blur(4px);
+        }
+
+        .dialog {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
+            animation: fadeIn .2s ease;
+        }
+
+        .dialog h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+
+        .dialog p {
+            font-size: .88rem;
+            color: var(--muted);
+            margin-bottom: 22px;
+            line-height: 1.6;
+        }
+
+        /* ─── Loader ─────────────────────────────────── */
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, .2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .6s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .section-header h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .section-header .count {
+            font-size: .78rem;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 2px 10px;
+            border-radius: 20px;
+            color: var(--muted);
+        }
+
+        .refresh-btn {
+            margin-left: auto;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: .8rem;
+            font-family: inherit;
+            transition: color .2s, border-color .2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .refresh-btn:hover {
+            color: var(--text);
+            border-color: var(--accent);
+        }
+
+        input[type=range] {
+            accent-color: var(--accent);
+        }
+
+        @media (max-width: 640px) {
+            main {
+                padding: 16px;
+            }
+
+            nav {
+                padding: 10px 16px 0;
+            }
+
+            header {
+                padding: 14px 16px;
+            }
+
+            .tab-btn {
+                padding: 8px 12px;
+                font-size: .8rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ─── Header ──────────────────────────────────── -->
+    <header>
+        <div class="logo">🦙</div>
+        <h1>Ollama Model <span>Manager</span></h1>
+        <div class="server-badge" id="server-badge" onclick="switchTab('config')">
+            <span class="dot" id="header-dot"></span>
+            <span id="header-server-text">No server</span>
+        </div>
+    </header>
+
+    <!-- ─── Tabs ─────────────────────────────────────── -->
+    <nav>
+        <button class="tab-btn active" data-tab="models" onclick="switchTab('models')">
+            <span class="tab-icon">📦</span>Models
+        </button>
+        <button class="tab-btn" data-tab="pull" onclick="switchTab('pull')">
+            <span class="tab-icon">⬇️</span>Pull Model
+        </button>
+        <button class="tab-btn" data-tab="config" onclick="switchTab('config')">
+            <span class="tab-icon">⚙️</span>Config
+        </button>
+    </nav>
+
+    <!-- ─── Main ──────────────────────────────────────── -->
+    <main>
+
+        <!-- ══ Models Tab ══ -->
+        <div class="tab-panel active" id="tab-models">
+            <div class="section-header">
+                <h2>Installed Models</h2>
+                <span class="count" id="model-count">0</span>
+                <button class="refresh-btn" onclick="loadModels()">↻ Refresh</button>
+            </div>
+            <div id="model-list-container">
+                <div class="empty-state">
+                    <span class="emoji">🦙</span>
+                    <p>No models loaded. Make sure a server is configured and reachable.</p>
+                    <button class="btn btn-ghost" onclick="loadModels()">Load Models</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Pull Tab ══ -->
+        <div class="tab-panel" id="tab-pull">
+
+            <!-- Download Queue — shown only when active or recently finished -->
+            <div id="pull-jobs-section" style="display:none;">
+                <div class="section-header">
+                    <h2>Download Queue</h2>
+                </div>
+                <div class="pull-jobs" id="pull-jobs"></div>
+            </div>
+
+            <!-- Pull a Model form -->
+            <div class="card">
+                <div class="card-title">Pull a Model</div>
+                <div class="field-group">
+                    <label>Model Name / Tag</label>
+                    <div style="display:flex;gap:10px;">
+                        <input type="text" id="pull-name" placeholder="e.g. llama3, mistral:7b, gemma3:12b" />
+                        <button class="btn btn-primary" onclick="startPull()" id="pull-btn">
+                            ⬇️ Pull
+                        </button>
+                    </div>
+                    <small style="color:var(--muted);font-size:.78rem;">Enter a model name from the Ollama library.
+                        Optionally append a tag (e.g. <code>llama3:8b</code>).</small>
+                </div>
+            </div>
+
+            <!-- Popular Models -->
+            <div class="card">
+                <div class="card-title">Popular Models</div>
+                <div class="search-results" id="popular-list"></div>
+            </div>
+        </div>
+
+        <!-- ══ Config Tab ══ -->
+        <div class="tab-panel" id="tab-config">
+            <div class="card">
+                <div class="card-title">Saved Servers</div>
+                <div class="server-list" id="server-list"></div>
+                <button class="btn btn-ghost" onclick="showAddServer()">+ Add Server</button>
+            </div>
+
+            <div class="card" id="add-server-card" style="display:none;">
+                <div class="card-title" id="add-server-title">Add Server</div>
+                <div class="field-group">
+                    <label>Nickname</label>
+                    <input type="text" id="cfg-name" placeholder="e.g. Home Server" />
+                </div>
+                <div class="field-group">
+                    <label>Host / IP</label>
+                    <input type="text" id="cfg-host" placeholder="192.168.1.222" />
+                </div>
+                <div class="field-group">
+                    <label>Port</label>
+                    <input type="number" id="cfg-port" value="11434" placeholder="11434" />
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-success" onclick="saveServer()" id="save-server-btn">Save Server</button>
+                    <button class="btn btn-ghost" onclick="hideAddServer()">Cancel</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Active Server</div>
+                <p id="active-server-display"
+                    style="font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:.9rem;">None selected</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Config File (Local Disk)</div>
+                <p style="font-size:.83rem;color:var(--muted);margin-bottom:14px;line-height:1.6;">
+                    Save your server list to a JSON file on disk. Use <strong>Link File</strong> to pick a location
+                    (Chrome/Edge) for auto-save, or <strong>Export</strong> / <strong>Import</strong> as a fallback.
+                </p>
+                <div class="disk-row">
+                    <button class="btn btn-primary" onclick="linkConfigFile()" id="link-btn">🔗 Link File</button>
+                    <button class="btn btn-ghost" onclick="exportConfig()">⬇ Export JSON</button>
+                    <button class="btn btn-ghost" onclick="importConfig()">⬆ Import JSON</button>
+                    <input type="file" id="import-file-input" accept=".json" style="display:none"
+                        onchange="onImportFile(event)" />
+                </div>
+                <div class="disk-status" id="disk-status">No file linked — using browser storage only.</div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ─── Confirm Dialog ────────────────────────────── -->
+    <div class="overlay" id="confirm-overlay" style="display:none;" onclick="closeConfirm()">
+        <div class="dialog" onclick="event.stopPropagation()">
+            <h3 id="confirm-title">Confirm</h3>
+            <p id="confirm-msg">Are you sure?</p>
+            <div class="btn-row">
+                <button class="btn btn-danger" id="confirm-ok" onclick="doConfirm()">Confirm</button>
+                <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── Toast Container ───────────────────────────── -->
+    <div id="toast-container"></div>
+
+    <script>
+        // ─── State ──────────────────────────────────────────
+        const STATE = {
+            servers: [],
+            activeServer: null,
+            pullJobs: {},
+        };
+
+        // ─── Disk Persistence (File System Access API) ────────
+        let _fileHandle = null;  // WritableFileHandle when linked
+
+        function configSnapshot() {
+            return JSON.stringify({
+                servers: STATE.servers,
+                activeServerId: STATE.activeServer?.id || null,
+            }, null, 2);
+        }
+
+        async function saveToDisk() {
+            if (!_fileHandle) return;
+            try {
+                const writable = await _fileHandle.createWritable();
+                await writable.write(configSnapshot());
+                await writable.close();
+                updateDiskStatus();
+            } catch (e) {
+                console.warn('Disk save failed:', e);
+            }
+        }
+
+        function save() {
+            // Always keep localStorage as backup
+            localStorage.setItem('ollama_servers', JSON.stringify(STATE.servers));
+            localStorage.setItem('ollama_active', STATE.activeServer ? JSON.stringify(STATE.activeServer) : '');
+            // Also persist to linked file if available
+            saveToDisk();
+        }
+
+        function load() {
+            try {
+                const s = localStorage.getItem('ollama_servers');
+                if (s) STATE.servers = JSON.parse(s);
+                const a = localStorage.getItem('ollama_active');
+                if (a) STATE.activeServer = JSON.parse(a);
+            } catch { }
+        }
+
+        function applyConfigData(data) {
+            if (Array.isArray(data.servers)) {
+                STATE.servers = data.servers;
+                STATE.activeServer = STATE.servers.find(s => s.id === data.activeServerId) || STATE.servers[0] || null;
+                save();
+                renderServers();
+                updateBadge();
+                toast('Config loaded from file.', 'success');
+            }
+        }
+
+        async function linkConfigFile() {
+            if (!('showSaveFilePicker' in window)) {
+                toast('File System Access API not supported in this browser. Use Export/Import instead.', 'warn');
+                return;
+            }
+            try {
+                _fileHandle = await window.showSaveFilePicker({
+                    suggestedName: 'ollama-config.json',
+                    types: [{ description: 'JSON Config', accept: { 'application/json': ['.json'] } }],
+                });
+                // immediately write current config
+                await saveToDisk();
+                updateDiskStatus();
+                toast('Config file linked! Auto-save enabled.', 'success');
+            } catch (e) {
+                if (e.name !== 'AbortError') toast('Could not link file: ' + e.message, 'error');
+            }
+        }
+
+        async function loadFromLinkedFile() {
+            if (!_fileHandle) return;
+            try {
+                const file = await _fileHandle.getFile();
+                const txt = await file.text();
+                applyConfigData(JSON.parse(txt));
+            } catch (e) {
+                console.warn('Could not read linked file:', e);
+            }
+        }
+
+        function exportConfig() {
+            const blob = new Blob([configSnapshot()], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'ollama-config.json'; a.click();
+            URL.revokeObjectURL(url);
+            toast('Config exported as ollama-config.json', 'success');
+        }
+
+        function importConfig() {
+            document.getElementById('import-file-input').click();
+        }
+
+        async function onImportFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const txt = await file.text();
+                applyConfigData(JSON.parse(txt));
+            } catch {
+                toast('Invalid JSON file.', 'error');
+            }
+            e.target.value = '';
+        }
+
+        function updateDiskStatus() {
+            const el = document.getElementById('disk-status');
+            if (!el) return;
+            if (_fileHandle) {
+                el.textContent = `Linked: ${_fileHandle.name} — auto-save enabled.`;
+                el.className = 'disk-status linked';
+            } else {
+                el.textContent = 'No file linked — using browser storage only.';
+                el.className = 'disk-status';
+            }
+        }
+
+        // ─── Tabs ────────────────────────────────────────────
+        function switchTab(name) {
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.tab === name);
+            });
+            document.querySelectorAll('.tab-panel').forEach(p => {
+                p.classList.toggle('active', p.id === 'tab-' + name);
+            });
+            if (name === 'models') loadModels();
+        }
+
+        // ─── Server URL helper ───────────────────────────────
+        function baseURL(srv) {
+            if (!srv) return null;
+            return `http://${srv.host}:${srv.port}`;
+        }
+
+        // ─── Header badge update ─────────────────────────────
+        function updateBadge() {
+            const dot = document.getElementById('header-dot');
+            const text = document.getElementById('header-server-text');
+            if (STATE.activeServer) {
+                text.textContent = `${STATE.activeServer.name} (${STATE.activeServer.host}:${STATE.activeServer.port})`;
+            } else {
+                text.textContent = 'No server';
+                dot.className = 'dot';
+            }
+        }
+
+        async function pingServer(srv) {
+            try {
+                const r = await fetch(`http://${srv.host}:${srv.port}/api/tags`, { signal: AbortSignal.timeout(3000) });
+                return r.ok;
+            } catch { return false; }
+        }
+
+        // ─── Config Tab ──────────────────────────────────────
+        function renderServers() {
+            const list = document.getElementById('server-list');
+            if (!STATE.servers.length) {
+                list.innerHTML = '<p style="color:var(--muted);font-size:.85rem;padding:8px 0;">No servers saved yet.</p>';
+                return;
+            }
+            list.innerHTML = STATE.servers.map((s, i) => `
+    <div class="server-item ${STATE.activeServer?.id === s.id ? 'selected' : ''}" id="si-${s.id}">
+      <span class="sdot" id="dot-${s.id}"></span>
+      <span class="sname">${esc(s.name)}</span>
+      <span class="surl">${esc(s.host)}:${s.port}</span>
+      <button class="btn btn-ghost" style="padding:5px 12px;font-size:.78rem;" onclick="selectServer('${s.id}')">
+        ${STATE.activeServer?.id === s.id ? '✓ Active' : 'Use'}
+      </button>
+      <button class="btn btn-ghost" style="padding:5px 10px;" onclick="editServer('${s.id}')" title="Edit">✏️</button>
+      <button class="btn btn-danger" style="padding:5px 10px;" onclick="deleteServer('${s.id}')" title="Delete">🗑</button>
+    </div>
+  `).join('');
+
+            // ping each server
+            STATE.servers.forEach(s => pingServer(s).then(ok => {
+                const d = document.getElementById('dot-' + s.id);
+                if (d) d.className = 'sdot ' + (ok ? 'online' : 'offline');
+                if (STATE.activeServer?.id === s.id) {
+                    const hd = document.getElementById('header-dot');
+                    if (hd) hd.className = 'dot ' + (ok ? 'online' : '');
+                }
+            }));
+
+            // active display
+            const ad = document.getElementById('active-server-display');
+            if (STATE.activeServer) {
+                ad.textContent = `http://${STATE.activeServer.host}:${STATE.activeServer.port}`;
+                ad.style.color = 'var(--accent2)';
+            } else {
+                ad.textContent = 'None selected';
+                ad.style.color = 'var(--muted)';
+            }
+        }
+
+        let _editId = null;  // id of server being edited, or null for new
+
+        function showAddServer() {
+            _editId = null;
+            document.getElementById('add-server-title').textContent = 'Add Server';
+            document.getElementById('save-server-btn').textContent = 'Save Server';
+            document.getElementById('add-server-card').style.display = 'block';
+            document.getElementById('cfg-name').focus();
+        }
+
+        function editServer(id) {
+            const s = STATE.servers.find(x => x.id === id);
+            if (!s) return;
+            _editId = id;
+            document.getElementById('add-server-title').textContent = 'Edit Server';
+            document.getElementById('save-server-btn').textContent = 'Update Server';
+            document.getElementById('cfg-name').value = s.name;
+            document.getElementById('cfg-host').value = s.host;
+            document.getElementById('cfg-port').value = s.port;
+            document.getElementById('add-server-card').style.display = 'block';
+            document.getElementById('cfg-name').focus();
+            // scroll the form into view
+            document.getElementById('add-server-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideAddServer() {
+            _editId = null;
+            document.getElementById('add-server-card').style.display = 'none';
+            document.getElementById('add-server-title').textContent = 'Add Server';
+            document.getElementById('save-server-btn').textContent = 'Save Server';
+            document.getElementById('cfg-name').value = '';
+            document.getElementById('cfg-host').value = '';
+            document.getElementById('cfg-port').value = '11434';
+        }
+
+        function saveServer() {
+            const name = document.getElementById('cfg-name').value.trim();
+            const host = document.getElementById('cfg-host').value.trim();
+            const port = parseInt(document.getElementById('cfg-port').value) || 11434;
+
+            if (!host) { toast('Enter a host / IP address.', 'warn'); return; }
+
+            if (_editId) {
+                // ── Update existing entry ──
+                const idx = STATE.servers.findIndex(x => x.id === _editId);
+                if (idx !== -1) {
+                    STATE.servers[idx] = { ...STATE.servers[idx], name: name || host, host, port };
+                    // keep activeServer in sync
+                    if (STATE.activeServer?.id === _editId) {
+                        STATE.activeServer = STATE.servers[idx];
+                        updateBadge();
+                    }
+                    save();
+                    renderServers();
+                    hideAddServer();
+                    toast(`Server "${STATE.servers[idx].name}" updated!`, 'success');
+                }
+            } else {
+                // ── Add new entry ──
+                const id = Date.now().toString();
+                const server = { id, name: name || host, host, port };
+                STATE.servers.push(server);
+                if (!STATE.activeServer) { STATE.activeServer = server; updateBadge(); }
+                save();
+                renderServers();
+                hideAddServer();
+                toast(`Server "${server.name}" saved!`, 'success');
+            }
+        }
+
+        function selectServer(id) {
+            const s = STATE.servers.find(x => x.id === id);
+            if (!s) return;
+            STATE.activeServer = s;
+            save();
+            renderServers();
+            updateBadge();
+            toast(`Switched to ${s.name}`, 'success');
+        }
+
+        function deleteServer(id) {
+            const s = STATE.servers.find(x => x.id === id);
+            confirmDialog(
+                `Delete "${s?.name}"?`,
+                'This server will be removed from your saved list.',
+                () => {
+                    STATE.servers = STATE.servers.filter(x => x.id !== id);
+                    if (STATE.activeServer?.id === id) {
+                        STATE.activeServer = STATE.servers[0] || null;
+                        updateBadge();
+                    }
+                    save();
+                    renderServers();
+                    toast('Server removed.', 'success');
+                }
+            );
+        }
+
+        // ─── Models Tab ──────────────────────────────────────
+        async function loadModels() {
+            const container = document.getElementById('model-list-container');
+            const countEl = document.getElementById('model-count');
+            if (!STATE.activeServer) {
+                container.innerHTML = `
+      <div class="empty-state">
+        <span class="emoji">⚙️</span>
+        <p>No server selected. Go to <strong>Config</strong> and add a server first.</p>
+        <button class="btn btn-primary" onclick="switchTab('config')">Go to Config</button>
+      </div>`;
+                countEl.textContent = '0';
+                return;
+            }
+
+            container.innerHTML = `<div class="empty-state"><div class="spinner"></div><p>Loading models…</p></div>`;
+
+            try {
+                const r = await fetch(`${baseURL(STATE.activeServer)}/api/tags`, { signal: AbortSignal.timeout(8000) });
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const data = await r.json();
+                const models = data.models || [];
+                countEl.textContent = models.length;
+
+                if (!models.length) {
+                    container.innerHTML = `
+        <div class="empty-state">
+          <span class="emoji">📭</span>
+          <p>No models installed on this server.</p>
+          <button class="btn btn-primary" onclick="switchTab('pull')">Pull a Model</button>
+        </div>`;
+                    return;
+                }
+
+                container.innerHTML = `<div class="model-grid">${models.map(m => renderModelCard(m)).join('')}</div>`;
+            } catch (e) {
+                container.innerHTML = `
+      <div class="empty-state">
+        <span class="emoji">❌</span>
+        <p>Could not reach server: <code>${e.message}</code></p>
+        <button class="btn btn-ghost" onclick="loadModels()">Retry</button>
+      </div>`;
+                countEl.textContent = '0';
+            }
+        }
+
+        function renderModelCard(m) {
+            const nameParts = m.name.split(':');
+            const baseName = nameParts[0];
+            const tag = nameParts[1] || 'latest';
+            const size = formatBytes(m.size || 0);
+            const modified = m.modified_at ? new Date(m.modified_at).toLocaleDateString() : '—';
+            const params = m.details?.parameter_size || '';
+            const quant = m.details?.quantization_level || '';
+            const family = m.details?.family || '';
+
+            return `
+    <div class="model-card">
+      <div class="model-card-header">
+        <div class="model-icon">${modelEmoji(baseName)}</div>
+        <div>
+          <div class="model-name">${esc(baseName)}</div>
+          <span class="model-tag">${esc(tag)}</span>
+        </div>
+      </div>
+      <div class="model-meta">
+        ${size ? `<span class="meta-pill">💾 ${size}</span>` : ''}
+        ${params ? `<span class="meta-pill">🔢 ${esc(params)}</span>` : ''}
+        ${quant ? `<span class="meta-pill">⚡ ${esc(quant)}</span>` : ''}
+        ${family ? `<span class="meta-pill">🏷 ${esc(family)}</span>` : ''}
+        <span class="meta-pill">📅 ${modified}</span>
+      </div>
+      <div class="model-actions">
+        <button class="btn btn-danger" style="font-size:.8rem;padding:6px 12px;"
+          onclick="confirmDeleteModel('${esc(m.name)}')">🗑 Delete</button>
+      </div>
+    </div>`;
+        }
+
+        function modelEmoji(name) {
+            const n = name.toLowerCase();
+            if (n.includes('llama')) return '🦙';
+            if (n.includes('mistral')) return '🌬️';
+            if (n.includes('gemma')) return '💎';
+            if (n.includes('phi')) return '📐';
+            if (n.includes('qwen')) return '🐉';
+            if (n.includes('code')) return '💻';
+            if (n.includes('deep')) return '🌊';
+            if (n.includes('vicuna')) return '🦌';
+            if (n.includes('falcon')) return '🦅';
+            return '🤖';
+        }
+
+        function confirmDeleteModel(name) {
+            confirmDialog(
+                `Delete "${name}"?`,
+                `This will permanently remove the model from your Ollama server. This action cannot be undone.`,
+                () => deleteModel(name)
+            );
+        }
+
+        async function deleteModel(name) {
+            try {
+                const r = await fetch(`${baseURL(STATE.activeServer)}/api/delete`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name }),
+                });
+                if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`);
+                toast(`Model "${name}" deleted.`, 'success');
+                loadModels();
+            } catch (e) {
+                toast(`Delete failed: ${e.message}`, 'error');
+            }
+        }
+
+        // ─── Pull Tab ────────────────────────────────────────
+        const POPULAR_MODELS = [
+            { name: 'llama3', tags: ['8b', '70b'], desc: 'Meta Llama 3 – state-of-the-art open model', emoji: '🦙' },
+            { name: 'llama3.2', tags: ['1b', '3b'], desc: 'Lightweight Llama 3.2 for edge devices', emoji: '🦙' },
+            { name: 'mistral', tags: ['7b', 'latest'], desc: 'Mistral 7B – fast and capable', emoji: '🌬️' },
+            { name: 'mixtral', tags: ['8x7b', '8x22b'], desc: 'Mixtral MoE – mixture of experts', emoji: '🌀' },
+            { name: 'gemma3', tags: ['4b', '12b', '27b'], desc: 'Google Gemma 3 – efficient and smart', emoji: '💎' },
+            { name: 'phi4', tags: ['latest', '14b'], desc: 'Microsoft Phi-4 – small but powerful', emoji: '📐' },
+            { name: 'qwen2.5', tags: ['7b', '14b', '72b'], desc: 'Qwen 2.5 – multilingual powerhouse', emoji: '🐉' },
+            { name: 'deepseek-r1', tags: ['7b', '14b', '32b'], desc: 'DeepSeek R1 – advanced reasoning model', emoji: '🌊' },
+            { name: 'codellama', tags: ['7b', '13b', '34b'], desc: 'Code Llama – coding assistant', emoji: '💻' },
+            { name: 'nomic-embed-text', tags: ['latest'], desc: 'High quality text embeddings', emoji: '🔢' },
+        ];
+
+        function renderPopular() {
+            const list = document.getElementById('popular-list');
+            list.innerHTML = POPULAR_MODELS.map(m => `
+    <div class="lib-item">
+      <div class="li-icon">${m.emoji}</div>
+      <div class="li-info">
+        <div class="li-name">${esc(m.name)}</div>
+        <div class="li-desc">${esc(m.desc)}</div>
+        <div class="li-tags">
+          ${m.tags.map(t => `<span class="li-tag" onclick="setPullName('${esc(m.name)}:${esc(t)}')">${esc(t)}</span>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-primary" style="font-size:.8rem;padding:7px 14px;flex-shrink:0;"
+        onclick="setPullAndStart('${esc(m.name)}:${esc(m.tags[0])}')">Pull</button>
+    </div>
+  `).join('');
+        }
+
+        function setPullName(name) {
+            document.getElementById('pull-name').value = name;
+            document.getElementById('pull-name').focus();
+        }
+
+        function setPullAndStart(name) {
+            document.getElementById('pull-name').value = name;
+            startPull();
+        }
+
+        async function startPull() {
+            const name = document.getElementById('pull-name').value.trim();
+            if (!name) { toast('Enter a model name.', 'warn'); return; }
+            if (!STATE.activeServer) { toast('No server selected! Go to Config.', 'warn'); return; }
+
+            const jobId = Date.now().toString();
+            createPullJob(jobId, name);
+            document.getElementById('pull-name').value = '';
+
+            try {
+                const response = await fetch(`${baseURL(STATE.activeServer)}/api/pull`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, stream: true }),
+                });
+
+                if (!response.ok) {
+                    // Try to parse error body
+                    let msg = `HTTP ${response.status}`;
+                    try { const err = await response.json(); msg = err.error || msg; } catch { }
+                    throw new Error(msg);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buf = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    buf += decoder.decode(value, { stream: true });
+                    const lines = buf.split('\n');
+                    buf = lines.pop(); // last partial line
+                    for (const line of lines) {
+                        if (!line.trim()) continue;
+                        try {
+                            const obj = JSON.parse(line);
+                            updatePullJob(jobId, obj);
+                        } catch { }
+                    }
+                }
+
+                finishPullJob(jobId, true);
+                toast(`✅ "${name}" pulled successfully!`, 'success');
+
+            } catch (e) {
+                finishPullJob(jobId, false, e.message);
+                toast(`Pull failed: ${e.message}`, 'error');
+            }
+        }
+
+        function createPullJob(id, name) {
+            cancelQueueHide(); // new download — cancel any pending auto-hide
+            STATE.pullJobs[id] = { id, name, pct: 0, status: 'Connecting…', done: false, error: null };
+            renderPullJobs();
+        }
+
+        function updatePullJob(id, obj) {
+            const job = STATE.pullJobs[id];
+            if (!job) return;
+
+            if (obj.status) job.status = obj.status;
+            if (obj.total && obj.completed) {
+                job.pct = Math.round((obj.completed / obj.total) * 100);
+                const dl = formatBytes(obj.completed);
+                const tot = formatBytes(obj.total);
+                job.status = `${obj.status || 'Downloading'} — ${dl} / ${tot}`;
+            }
+            renderPullJobs();
+        }
+
+        // Auto-hide timer: hides queue 10 min after all downloads finish
+        let _queueHideTimer = null;
+
+        function scheduleQueueHide() {
+            clearTimeout(_queueHideTimer);
+            _queueHideTimer = setTimeout(() => {
+                // Only hide if every job is settled (done or error)
+                const jobs = Object.values(STATE.pullJobs);
+                const allSettled = jobs.length > 0 && jobs.every(j => j.done || j.error);
+                if (allSettled) {
+                    const section = document.getElementById('pull-jobs-section');
+                    if (section) section.style.display = 'none';
+                }
+            }, 10 * 60 * 1000); // 10 minutes
+        }
+
+        function cancelQueueHide() {
+            clearTimeout(_queueHideTimer);
+            _queueHideTimer = null;
+        }
+
+        function finishPullJob(id, success, errMsg) {
+            const job = STATE.pullJobs[id];
+            if (!job) return;
+            job.done = success;
+            job.error = errMsg || null;
+            job.pct = success ? 100 : job.pct;
+            job.status = success ? 'Complete' : `Error: ${errMsg}`;
+            renderPullJobs();
+            // If all jobs are now settled, start the 10-min hide countdown
+            const allSettled = Object.values(STATE.pullJobs).every(j => j.done || j.error);
+            if (allSettled) scheduleQueueHide();
+        }
+
+        function renderPullJobs() {
+            const section = document.getElementById('pull-jobs-section');
+            const list = document.getElementById('pull-jobs');
+            const jobs = Object.values(STATE.pullJobs);
+            if (!jobs.length) { section.style.display = 'none'; return; }
+            section.style.display = 'block';
+
+            list.innerHTML = jobs.slice().reverse().map(j => `
+    <div class="pull-job ${j.done ? 'done' : ''} ${j.error ? 'error' : ''}">
+      <div class="pj-header">
+        <span class="pj-name">${esc(j.name)}</span>
+        <span class="pj-status ${j.done ? 'done' : ''} ${j.error ? 'error' : ''}">
+          ${j.done ? '✅ Done' : j.error ? '❌ Error' : '<span class="spinner"></span>'}
+        </span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${j.pct}%"></div>
+      </div>
+      <div class="pj-pct">${j.status} ${!j.done && !j.error ? `(${j.pct}%)` : ''}</div>
+    </div>
+  `).join('');
+        }
+
+        // ─── Utilities ───────────────────────────────────────
+        function formatBytes(b) {
+            if (!b) return '0 B';
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(b) / Math.log(1024));
+            return `${(b / 1024 ** i).toFixed(1)} ${sizes[i]}`;
+        }
+
+        function esc(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // ─── Toast ───────────────────────────────────────────
+        function toast(msg, type = 'info') {
+            const icons = { success: '✅', error: '❌', warn: '⚠️', info: 'ℹ️' };
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.innerHTML = `<span>${icons[type] || ''}</span><span>${msg}</span>`;
+            document.getElementById('toast-container').prepend(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(40px)'; el.style.transition = '.3s'; setTimeout(() => el.remove(), 320); }, 3200);
+        }
+
+        // ─── Confirm Dialog ───────────────────────────────────
+        let _confirmCb = null;
+        function confirmDialog(title, msg, cb) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            _confirmCb = cb;
+            document.getElementById('confirm-overlay').style.display = 'grid';
+        }
+        function doConfirm() {
+            if (_confirmCb) _confirmCb();
+            closeConfirm();
+        }
+        function closeConfirm() {
+            document.getElementById('confirm-overlay').style.display = 'none';
+            _confirmCb = null;
+        }
+
+        // ─── Init ────────────────────────────────────────────
+        load();
+        updateBadge();
+        renderServers();
+        renderPopular();
+        loadModels();
+        updateDiskStatus();
+    </script>
+</body>
+
+</html>
